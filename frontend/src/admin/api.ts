@@ -23,10 +23,7 @@ import type {
   StudioService,
 } from "../content/publicApi";
 import { apiUrl, normalizeApiUrls } from "../lib/apiUrl";
-
-interface ApiError {
-  detail?: string | { msg?: string }[];
-}
+import { readApiResponse } from "../lib/apiResponse";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -38,21 +35,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers,
     credentials: "include",
   });
-  if (!response.ok) {
-    let message = `Request failed (${response.status}).`;
-    try {
-      const body = (await response.json()) as ApiError;
-      if (typeof body.detail === "string") message = body.detail;
-      else if (Array.isArray(body.detail)) {
-        message = body.detail.map((item) => item.msg).filter(Boolean).join(" ");
-      }
-    } catch {
-      // The response body may not be JSON.
-    }
-    throw new Error(message);
-  }
-  if (response.status === 204) return undefined as T;
-  return normalizeApiUrls((await response.json()) as T);
+  return normalizeApiUrls(await readApiResponse<T>(response));
 }
 
 function jsonBody(value: unknown): string {

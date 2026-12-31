@@ -117,7 +117,7 @@ If you are connecting an already-populated database created by the previous `cre
 
 The Blueprint uses separate frontend/API hostnames, secure cookies, a PostgreSQL database, a non-public upload directory, and a persistent Render disk. Its `SameSite=None` cookie setting is needed when those hostnames are cross-site; some browsers block third-party cookies regardless. For reliable admin sessions, configure frontend and API custom domains under the same registrable domain (for example `www.example.com` and `api.example.com`), set the corresponding exact origin values, and use `COOKIE_SAMESITE=lax`.
 
-Alternatively, deploy `frontend/` as a Vercel static site and the API as a Render web service. Set `VITE_API_BASE_URL` and `VITE_PUBLIC_SITE_URL` in the Vercel build environment, and set `FRONTEND_ORIGINS` and `PUBLIC_SITE_URL` in the API environment. Use the same-site custom-domain guidance above for admin cookie sessions.
+Alternatively, deploy `frontend/` as a Vercel static site and the API as a Render web service. In Vercel Project Settings, set `VITE_API_BASE_URL` to the actual HTTPS API origin (not `/api` and no trailing slash) and `VITE_PUBLIC_SITE_URL` to the public frontend URL. These Vite values are embedded at build time, so redeploy after changing them. Set `FRONTEND_ORIGINS` and `PUBLIC_SITE_URL` in the API environment. Verify `https://<api-origin>/api/health` and `https://<api-origin>/api/public/profile` return JSON before testing the site. Vercel's SPA fallback is for frontend routes only; API calls must use the backend origin. Use the same-site custom-domain guidance above for admin cookie sessions.
 
 ## Production environment variables
 

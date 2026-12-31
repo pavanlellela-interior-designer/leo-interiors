@@ -140,7 +140,10 @@ function installApiMock() {
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/auth/me")) {
-      return Promise.resolve({ ok: false, status: 401, json: async () => ({ detail: "Authentication required." }) } as Response);
+      return Promise.resolve(new Response(JSON.stringify({ detail: "Authentication required." }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }));
     }
     let result: unknown = {};
     if (url.endsWith("/public/profile")) result = profile;
@@ -149,7 +152,10 @@ function installApiMock() {
     else if (url.endsWith("/public/portfolio/monsoon-villa")) result = projects[0];
     else if (url.endsWith("/public/portfolio/quiet-bedroom")) result = projects[1];
     else if (url.endsWith("/public/portfolio/sample-warm-living-room")) result = projects[2];
-    return Promise.resolve({ ok: true, status: 200, json: async () => result } as Response);
+    return Promise.resolve(new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
   }));
 }
 

@@ -51,10 +51,7 @@ describe("public designer profiles", () => {
   });
 
   it("attributes a public project to the personal portfolio owner", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({
-      ok: true,
-      status: 200,
-      json: async () => ({
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({
         id: "portfolio-1",
         slug: "courtyard-apartment",
         title: "Courtyard apartment",
@@ -73,8 +70,10 @@ describe("public designer profiles", () => {
         images: [],
         created_at: "",
         updated_at: "",
-      }),
-    } as Response)));
+      }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }))));
     render(
       <MemoryRouter initialEntries={["/projects/courtyard-apartment"]}>
         <Routes><Route path="/projects/:slug" element={<ProjectDetailPage />} /></Routes>

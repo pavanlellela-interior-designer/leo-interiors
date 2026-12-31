@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiUrl, normalizeApiUrls } from "./apiUrl";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("API URL configuration", () => {
   it("uses the same-origin API path by default", () => {
@@ -9,6 +14,20 @@ describe("API URL configuration", () => {
   it("joins a deployed API origin without duplicate slashes", () => {
     expect(apiUrl("/api/health", "https://api.example.com/")).toBe(
       "https://api.example.com/api/health",
+    );
+  });
+
+  it("requires a backend origin in production", () => {
+    vi.stubEnv("PROD", true);
+    expect(() => apiUrl("/api/health", "")).toThrow(/VITE_API_BASE_URL is not configured/);
+  });
+
+  it("rejects the Vercel frontend as the production API origin", () => {
+    vi.stubEnv("PROD", true);
+    vi.stubGlobal("window", { location: { origin: "https://leo-interiors.vercel.app" } });
+
+    expect(() => apiUrl("/api/health", "https://leo-interiors.vercel.app")).toThrow(
+      /points to the frontend origin/,
     );
   });
 

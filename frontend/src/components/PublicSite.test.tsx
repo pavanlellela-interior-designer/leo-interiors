@@ -79,11 +79,10 @@ function installPublicApiMock() {
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     const result = url.endsWith("/public/services") ? services : projects;
-    return Promise.resolve({
-      ok: true,
+    return Promise.resolve(new Response(JSON.stringify(result), {
       status: 200,
-      json: async () => result,
-    } as Response);
+      headers: { "content-type": "application/json" },
+    }));
   }));
 }
 

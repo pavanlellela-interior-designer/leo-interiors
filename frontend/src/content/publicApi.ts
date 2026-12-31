@@ -1,4 +1,5 @@
 import { apiUrl, normalizeApiUrls } from "../lib/apiUrl";
+import { readApiResponse } from "../lib/apiResponse";
 
 export interface StudioProfile {
   owner_name: string;
@@ -83,26 +84,9 @@ export function isSampleImageUrl(url: string): boolean {
   return url.startsWith("/images/sample-portfolio/") || SUPPLIED_SAMPLE_IMAGE_URLS.has(url);
 }
 
-interface ApiError {
-  detail?: string | { msg?: string }[];
-}
-
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(apiUrl(`/api${path}`));
-  if (!response.ok) {
-    let message = `Request failed (${response.status}).`;
-    try {
-      const body = await response.json() as ApiError;
-      if (typeof body.detail === "string") message = body.detail;
-      else if (Array.isArray(body.detail)) {
-        message = body.detail.map((item) => item.msg).filter(Boolean).join(" ");
-      }
-    } catch {
-      message = `Request failed (${response.status}).`;
-    }
-    throw new Error(message);
-  }
-  return normalizeApiUrls(await response.json() as T);
+  return normalizeApiUrls(await readApiResponse<T>(response));
 }
 
 export const getPublicProfile = () => get<StudioProfile>("/public/profile");
