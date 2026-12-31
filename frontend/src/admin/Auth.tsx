@@ -11,6 +11,7 @@ import {
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getSession, requestPasswordReset, resetPassword, signIn as apiSignIn, signOut as apiSignOut } from "./api";
 import type { AdminSession } from "./types";
+import { Logo } from "../components/Logo";
 
 interface AdminAuthContextValue {
   user: AdminSession | null;
@@ -105,7 +106,7 @@ export function AdminLogin() {
     <main className="admin-screen login-screen">
       <form className="admin-panel login-panel" onSubmit={handleSubmit}>
         <a className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">आ</span>
+          <Logo className="brand-mark" />
           <span>LEO Interior Designer</span>
         </a>
         <p className="eyebrow">Private studio access</p>

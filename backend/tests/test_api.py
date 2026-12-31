@@ -2,11 +2,40 @@ from datetime import date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app import main
 from backend.app.models import AdminSession, AdminUser, Enquiry, PasswordReset, Role, utcnow
 from backend.app.security import hash_password
 ADMIN_ORIGIN = {"Origin": "http://localhost:5173"}
+
+
+def test_health_checks_database_without_exposing_connection_errors(api_client: TestClient, monkeypatch) -> None:
+    healthy = api_client.get("/api/health")
+    assert healthy.status_code == 200
+    assert healthy.json() == {"status": "ok", "database": "ok"}
+    assert healthy.headers["x-content-type-options"] == "nosniff"
+    assert healthy.headers["x-frame-options"] == "DENY"
+
+    class BrokenEngine:
+        def connect(self):
+            raise SQLAlchemyError("private connection detail")
+
+        def dispose(self):
+            pass
+
+    monkeypatch.setattr(main, "engine", BrokenEngine())
+    unavailable = api_client.get("/api/health")
+    assert unavailable.status_code == 503
+    assert unavailable.json() == {"detail": "Service unavailable."}
+
+
+def test_logout_rejects_a_cross_origin_cookie_mutation(api_client: TestClient) -> None:
+    admin_login(api_client)
+    rejected = api_client.post("/api/auth/logout", headers={"Origin": "https://attacker.example"})
+    assert rejected.status_code == 403
+    assert api_client.get("/api/auth/me").status_code == 200
+    assert api_client.post("/api/auth/logout", headers=ADMIN_ORIGIN).status_code == 204
 
 
 def admin_login(client: TestClient) -> None:
@@ -48,7 +77,7 @@ def test_admin_api_requires_a_valid_cookie_and_revokes_logout(api_client: TestCl
     assert login_response.json()["role"] == "admin"
     assert api_client.get("/api/auth/me").status_code == 200
     assert api_client.get("/api/admin/dashboard").status_code == 200
-    assert api_client.post("/api/auth/logout").status_code == 204
+    assert api_client.post("/api/auth/logout", headers=ADMIN_ORIGIN).status_code == 204
     assert api_client.get("/api/auth/me").status_code == 401
 
 
@@ -273,7 +302,7 @@ def test_project_upload_checks_type_and_requires_authenticated_download(api_clie
     assert image["file_name"] == "room.png"
     assert api_client.get(image["download_url"]).status_code == 200
     assert api_client.get(f"/api/admin/projects/{project['id']}/images").json()[0]["id"] == image["id"]
-    api_client.post("/api/auth/logout")
+    api_client.post("/api/auth/logout", headers=ADMIN_ORIGIN)
     assert api_client.get(image["download_url"]).status_code == 401
 
 

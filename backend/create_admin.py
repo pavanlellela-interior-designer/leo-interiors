@@ -2,7 +2,7 @@ from getpass import getpass
 
 from sqlalchemy import select
 
-from backend.app.database import Base, SessionLocal, engine
+from backend.app.database import SessionLocal
 from backend.app.models import AdminUser, Role
 from backend.app.security import hash_password
 
@@ -17,7 +17,6 @@ def main() -> None:
     if password != getpass("Confirm password: "):
         raise SystemExit("Passwords did not match.")
 
-    Base.metadata.create_all(bind=engine)
     with SessionLocal.begin() as db:
         admin_role = db.scalar(select(Role).where(Role.slug == "admin"))
         if admin_role is None:

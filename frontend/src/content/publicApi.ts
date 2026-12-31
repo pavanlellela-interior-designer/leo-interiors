@@ -1,3 +1,5 @@
+import { apiUrl, normalizeApiUrls } from "../lib/apiUrl";
+
 export interface StudioProfile {
   owner_name: string;
   brand_name: string;
@@ -86,7 +88,7 @@ interface ApiError {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`/api${path}`);
+  const response = await fetch(apiUrl(`/api${path}`));
   if (!response.ok) {
     let message = `Request failed (${response.status}).`;
     try {
@@ -100,7 +102,7 @@ async function get<T>(path: string): Promise<T> {
     }
     throw new Error(message);
   }
-  return await response.json() as T;
+  return normalizeApiUrls(await response.json() as T);
 }
 
 export const getPublicProfile = () => get<StudioProfile>("/public/profile");

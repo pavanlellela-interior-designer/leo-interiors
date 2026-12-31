@@ -73,7 +73,7 @@ h3 { font-size: 1.65rem; }
 }
 .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; }
-.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); font-family: var(--serif); font-size: 1rem; }
+.brand-mark { display: block; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; object-fit: contain; object-position: center; }
 .nav-links { display: flex; align-items: center; gap: clamp(16px, 2.5vw, 32px); }
 .nav-links a { text-decoration: none; color: var(--muted); font-size: .88rem; }
 .nav-links a:hover, .nav-links a:focus-visible { color: var(--accent); }
@@ -248,7 +248,7 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
 }
 .admin-sidebar-brand { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 27px; }
 .admin-sidebar-brand .brand { display: flex; align-items: center; gap: 11px; color: #f4f1ea; text-decoration: none; font-family: var(--serif); font-size: 1.08rem; }
-.admin-sidebar-brand .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(182,154,104,.55); color: #d3b77f; font-size: 1.3rem; }
+.admin-sidebar-brand .brand-mark { width: 38px; height: 38px; }
 .admin-sidebar-brand .brand small { display: block; margin-top: 3px; color: #a7a49f; font: 600 .55rem/1.2 var(--sans); letter-spacing: .16em; }
 .admin-nav-label { margin: 0 10px 10px; color: #898782; font-size: .62rem; font-weight: 700; letter-spacing: .16em; }
 .admin-sidebar-nav { display: grid; gap: 4px; }
@@ -508,7 +508,7 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
 .admin-screen .login-panel .text-link { color: #846f47; font-size: .76rem; text-underline-offset: 3px; }
 .login-panel .admin-muted { margin: 0; color: #858178; font-size: .82rem; line-height: 1.5; }
 .admin-screen .login-panel .brand { color: #292722; text-decoration: none; }
-.admin-screen .login-panel .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #d8c99e; color: #8d7545; }
+.admin-screen .login-panel .brand-mark { width: 38px; height: 38px; }
 .admin-enquiry-card .status-badge { justify-self: end; }
 .admin-image-manager .admin-empty-copy { grid-column: 1 / -1; }
 .admin-pagination .button:disabled, .admin-form-actions .button:disabled { opacity: .55; cursor: not-allowed; }
@@ -693,7 +693,7 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
 .studio-header { position: sticky; z-index: 40; top: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(16px); }
 .studio-header-inner { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .studio-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; flex: 0 0 auto; }
-.studio-brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid var(--brass); color: var(--brass); font-family: var(--serif); font-size: 1.18rem; }
+.studio-brand-mark { display: block; width: 39px; height: 39px; flex: 0 0 auto; border-radius: 50%; object-fit: contain; object-position: center; }
 .studio-brand-copy { display: grid; gap: 2px; }
 .studio-brand-copy strong { font-family: var(--serif); font-size: 1.12rem; font-weight: 500; letter-spacing: .01em; }
 .studio-brand-copy small { color: var(--muted); font-size: .55rem; font-weight: 600; letter-spacing: .19em; }
@@ -814,7 +814,6 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
 .footer-cta h2 { margin: 9px 0 0; color: #f0ede6; font-size: clamp(2.2rem, 4vw, 3.5rem); }
 .footer-cta-link { display: inline-flex; align-items: center; gap: 18px; min-height: 49px; padding: 0 17px; border: 1px solid rgba(240,237,230,.45); color: #f0ede6; text-decoration: none; font-size: .78rem; }
 .footer-main { display: grid; grid-template-columns: 1.3fr .7fr 1fr; gap: 40px; padding: 48px 0; }
-.footer-brand .studio-brand-mark { color: #d2b783; border-color: #d2b783; }
 .footer-brand .studio-brand-copy strong { color: #f0ede6; }
 .footer-brand .studio-brand-copy small { color: rgba(240,237,230,.58); }
 .footer-brand-block > p { max-width: 270px; margin: 17px 0 0; color: rgba(240,237,230,.62); font-size: .78rem; }
@@ -1175,7 +1174,6 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
   .contact-actions .button { flex: 1; }
 }
 
-.studio-brand-mark { font-family: var(--sans); font-size: .68rem; font-weight: 700; letter-spacing: .04em; }
 .studio-brand-copy small { letter-spacing: .12em; }
 .public-data-warning { width: min(1280px, calc(100% - 48px)); margin: 14px auto; padding: 10px 14px; border-left: 2px solid #a47738; background: #f0eadc; color: #59451e; font-size: .82rem; }
 .personal-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, .75fr); align-items: center; gap: clamp(44px, 8vw, 120px); min-height: min(760px, calc(100svh - 82px)); padding-top: 70px; padding-bottom: 88px; }
@@ -1327,8 +1325,6 @@ dialog::backdrop { background: rgba(8, 17, 18, .72); backdrop-filter: blur(3px);
   border-radius: var(--radius-sm);
 }
 
-.brand-mark,
-.studio-brand-mark,
 .studio-mobile-nav,
 .nav-links {
   border-radius: var(--radius-md);

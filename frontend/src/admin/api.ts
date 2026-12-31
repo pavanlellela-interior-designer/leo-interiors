@@ -22,6 +22,7 @@ import type {
   StudioProfile,
   StudioService,
 } from "../content/publicApi";
+import { apiUrl, normalizeApiUrls } from "../lib/apiUrl";
 
 interface ApiError {
   detail?: string | { msg?: string }[];
@@ -32,7 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(apiUrl(`/api${path}`), {
     ...init,
     headers,
     credentials: "include",
@@ -51,7 +52,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return normalizeApiUrls((await response.json()) as T);
 }
 
 function jsonBody(value: unknown): string {
@@ -321,7 +322,7 @@ export const getReportSummary = () => request<{
 }>("/admin/reports/summary");
 
 export async function downloadCsv(path: string, filename: string): Promise<void> {
-  const response = await fetch(`/api${path}`, { credentials: "include" });
+  const response = await fetch(apiUrl(`/api${path}`), { credentials: "include" });
   if (!response.ok) throw new Error(`Could not download report (${response.status}).`);
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement("a");
@@ -332,5 +333,5 @@ export async function downloadCsv(path: string, filename: string): Promise<void>
 }
 
 export function protectedFileUrl(path: string): string {
-  return `/api${path}`;
+  return apiUrl(`/api${path}`);
 }

@@ -1,7 +1,8 @@
 import type { PublicDesigner } from "./types";
+import { apiUrl, normalizeApiUrls } from "../lib/apiUrl";
 
 async function getPublicData<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+  const response = await fetch(apiUrl(path));
   if (!response.ok) {
     let message = `Could not load studio designer data (HTTP ${response.status}).`;
     try {
@@ -12,7 +13,7 @@ async function getPublicData<T>(path: string): Promise<T> {
     }
     throw new Error(message);
   }
-  return response.json() as Promise<T>;
+  return normalizeApiUrls(await response.json() as T);
 }
 
 export const getPublicDesigners = () =>

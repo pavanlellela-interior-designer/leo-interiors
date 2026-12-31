@@ -1,5 +1,6 @@
 import { ArrowUpRight, Camera, Mail, MapPin, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Logo } from "./Logo";
 import { useStudioProfile } from "./StudioProfileContext";
 
 export function SiteFooter() {
@@ -23,7 +24,7 @@ export function SiteFooter() {
         <div className="footer-main">
           <div className="footer-brand-block">
             <Link className="studio-brand footer-brand" to="/">
-              <span className="studio-brand-mark" aria-hidden="true">LEO</span>
+              <Logo className="studio-brand-mark" />
               <span className="studio-brand-copy">
                 <strong>{profile.brand_name}</strong>
                 <small>{profile.owner_name}</small>

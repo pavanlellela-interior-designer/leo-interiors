@@ -1,0 +1,12 @@
+Generic single-database configuration.
+Schema changes are managed with Alembic from the repository root:
+
+    .venv\Scripts\python.exe -m alembic upgrade head
+
+Create new revisions only after reviewing the generated operations:
+
+    .venv\Scripts\python.exe -m alembic revision --autogenerate -m "describe change"
+
+Never use `create_all`, downgrade, stamp, or a destructive migration to bypass
+review on a production database. Back up the database before applying a
+production migration.

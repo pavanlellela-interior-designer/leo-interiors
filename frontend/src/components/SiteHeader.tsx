@@ -2,6 +2,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { Logo } from "./Logo";
 import { useStudioProfile } from "./StudioProfileContext";
 
 const links = [
@@ -25,7 +26,7 @@ export function SiteHeader() {
     <header className="studio-header">
       <div className="studio-header-inner page-container">
         <Link className="studio-brand flex items-center gap-3" to="/" aria-label={`${profile.brand_name} home`}>
-          <span className="studio-brand-mark" aria-hidden="true">LEO</span>
+          <Logo className="studio-brand-mark" />
           <span className="studio-brand-copy">
             <strong>{profile.brand_name}</strong>
             <small>{profile.owner_name}</small>

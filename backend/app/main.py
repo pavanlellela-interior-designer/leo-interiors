@@ -4,6 +4,7 @@ import io
 import logging
 import re
 import smtplib
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from email.message import EmailMessage
@@ -13,9 +14,9 @@ from uuid import uuid4
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .config import get_settings
@@ -103,11 +104,21 @@ DUMMY_PASSWORD_HASH = hash_password("invalid-login-sentinel")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    initialize_database()
-    yield
+    try:
+        initialize_database()
+        yield
+    finally:
+        engine.dispose()
 
 
-app = FastAPI(title="LEO Interior Designer API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="LEO Interior Designer API",
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -134,7 +145,8 @@ CLIENT_FILE_TYPES = {
 
 
 def initialize_database() -> None:
-    Base.metadata.create_all(bind=engine)
+    if settings.should_auto_create_schema:
+        Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         if db.scalar(select(Role).where(Role.slug == "admin")) is None:
             db.add(Role(name="Administrator", slug="admin", permissions=["*"]))
@@ -186,18 +198,51 @@ def initialize_database() -> None:
 
 @app.middleware("http")
 async def protect_cookie_mutations(request: Request, call_next):
-    if (
+    started_at = time.perf_counter()
+    cookie_mutation = (
         request.url.path.startswith("/api/admin/")
+        or request.url.path == "/api/auth/logout"
+    )
+    if (
+        cookie_mutation
         and request.method not in {"GET", "HEAD", "OPTIONS"}
         and request.cookies.get(settings.cookie_name)
     ):
         origin = request.headers.get("origin")
         if origin not in settings.allowed_origins:
-            return Response(status_code=403, content="Request origin is not allowed.")
-    response = await call_next(request)
+            response = Response(status_code=403, content="Request origin is not allowed.")
+        else:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if settings.cookie_secure:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    logger.info(
+        "request method=%s path=%s status=%s duration_ms=%.2f",
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started_at) * 1000,
+    )
     return response
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, error: Exception) -> JSONResponse:
+    logger.exception(
+        "unhandled request error method=%s path=%s",
+        request.method,
+        request.url.path,
+        exc_info=error,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected server error occurred."},
+    )
 
 
 def _client_ip(request: Request) -> str:
@@ -252,7 +297,10 @@ def _current_admin(request: Request, db: Session) -> tuple[AdminUser, AdminSessi
         raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
     if (
         request.method not in {"GET", "HEAD", "OPTIONS"}
-        and request.url.path.startswith("/api/admin/")
+        and (
+            request.url.path.startswith("/api/admin/")
+            or request.url.path == "/api/auth/logout"
+        )
         and request.headers.get("origin") not in settings.allowed_origins
     ):
         raise HTTPException(status_code=403, detail="Request origin is not allowed.")
@@ -653,7 +701,7 @@ def _send_password_reset(email: str, token: str) -> None:
     if not settings.smtp_host or not settings.smtp_from_email:
         logger.error("Password reset email not sent: configure SMTP_HOST and SMTP_FROM_EMAIL.")
         return
-    reset_link = f"{settings.allowed_origins[0]}/admin/reset-password?token={token}"
+    reset_link = f"{settings.public_site_url}/admin/reset-password?token={token}"
     message = EmailMessage()
     message["Subject"] = "Reset your LEO Interior Designer admin password"
     message["From"] = settings.smtp_from_email
@@ -672,7 +720,13 @@ def _send_password_reset(email: str, token: str) -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError as error:
+        logger.exception("health check database probe failed", exc_info=error)
+        raise HTTPException(status_code=503, detail="Service unavailable.") from error
+    return {"status": "ok", "database": "ok"}
 
 
 @app.post("/api/auth/login", response_model=SessionOut)
@@ -704,7 +758,7 @@ def login(
         max_age=settings.session_ttl_hours * 3600,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         path="/api",
     )
     return SessionOut(id=admin.id, email=admin.email, role=admin.role.slug, permissions=admin.role.permissions)
@@ -721,7 +775,13 @@ def logout(request: Request, response: Response, db: Annotated[Session, Depends(
     session.revoked_at = utcnow()
     _audit(db, admin, "logout", "admin", admin.id)
     db.commit()
-    response.delete_cookie(settings.cookie_name, path="/api", secure=settings.cookie_secure, httponly=True, samesite="lax")
+    response.delete_cookie(
+        settings.cookie_name,
+        path="/api",
+        secure=settings.cookie_secure,
+        httponly=True,
+        samesite=settings.cookie_samesite,
+    )
     response.status_code = 204
     return response
 

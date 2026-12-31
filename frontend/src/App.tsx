@@ -11,6 +11,7 @@ import {
 import { AdminLayout } from "./admin/AdminLayout";
 import { PublicLayout } from "./components/PublicLayout";
 import { PublicSite, type EnquiryPayload } from "./components/PublicSite";
+import { apiUrl } from "./lib/apiUrl";
 
 const AboutPage = lazy(() =>
   import("./pages/AboutPage").then((module) => ({ default: module.AboutPage })),
@@ -82,7 +83,7 @@ const ServicesAdminPage = lazy(() =>
 );
 
 async function saveEnquiry(payload: EnquiryPayload) {
-  const response = await fetch("/api/enquiries", {
+  const response = await fetch(apiUrl("/api/enquiries"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

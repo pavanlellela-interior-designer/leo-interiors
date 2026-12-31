@@ -10,7 +10,8 @@ export function Seo({
 }) {
   const { profile } = useStudioProfile();
   useEffect(() => {
-    document.title = `${title} | ${profile.brand_name}`;
+    const pageTitle = `${title} | ${profile.brand_name}`;
+    document.title = pageTitle;
     const descriptionTag = document.querySelector<HTMLMetaElement>(
       'meta[name="description"]',
     );
@@ -20,9 +21,13 @@ export function Seo({
     const openGraphDescription = document.querySelector<HTMLMetaElement>(
       'meta[property="og:description"]',
     );
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const openGraphUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
     if (descriptionTag) descriptionTag.content = description;
-    if (openGraphTitle) openGraphTitle.content = `${title} | ${profile.brand_name}`;
+    if (openGraphTitle) openGraphTitle.content = pageTitle;
     if (openGraphDescription) openGraphDescription.content = description;
+    if (canonical) canonical.href = `${window.location.origin}${window.location.pathname}`;
+    if (openGraphUrl) openGraphUrl.content = `${window.location.origin}${window.location.pathname}`;
   }, [description, profile.brand_name, title]);
 
   return null;

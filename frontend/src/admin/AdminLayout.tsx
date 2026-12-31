@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { getNotifications } from "./api";
 import { useAdminAuth } from "./Auth";
+import { Logo } from "../components/Logo";
 
 const navigation = [
   { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard, permission: "enquiries.read" },
@@ -81,7 +82,7 @@ export function AdminLayout() {
       <aside className={`admin-sidebar${menuOpen ? " is-open" : ""}`}>
         <div className="admin-sidebar-brand">
           <a className="brand" href="/">
-            <span className="brand-mark" aria-hidden="true">LEO</span>
+            <Logo className="brand-mark" />
             <span>LEO Interior Designer<small>PAVAN LELLELA · ADMIN</small></span>
           </a>
           <button className="admin-mobile-close" type="button" aria-label="Close admin menu" onClick={() => setMenuOpen(false)}><X size={20} /></button>
